@@ -20,7 +20,7 @@ VITE_SUPABASE_URL=https://mwrvdznuluxquekhnvyw.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13cnZkem51bHV4cXVla2hudnl3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYwNTMwNjcsImV4cCI6MjA4MTYyOTA2N30.K2otk31StoKpOjxN85azlNJYGGwkFbFm3LON3nqv5Gw
 
 # OpenAI API Key (required for speech analysis)
-OPENAI_API_KEY=your_openai_api_key_here
+GROQ_API_KEY=your_groq_api_key_here
 
 # AssemblyAI API Key (optional - for transcription, alternative to OpenAI Whisper)
 # Get it from https://www.assemblyai.com/app/account
@@ -30,8 +30,8 @@ ASSEMBLYAI_API_KEY=your_assemblyai_api_key_here
 PORT=5001
 ```
 
-**To get your OpenAI API key:**
-1. Go to https://platform.openai.com/api-keys
+**To get your Groq API key:**
+1. Go to https://console.groq.com/keys
 2. Sign in or create an account
 3. Click "Create new secret key"
 4. Copy the key and paste it in your `.env` file
@@ -97,7 +97,7 @@ Navigate to `http://localhost:5173` in your browser.
 
 **"Server is not configured with an AI key" error:**
 - Make sure you created a `.env` file in the root directory
-- Check that `OPENAI_API_KEY` is set correctly (should start with `sk-`)
+- Check that `GROQ_API_KEY` is set correctly (should start with `gsk_`)
 - Restart the backend server after creating/updating `.env`
 - Run `node scripts/check-env.js` to verify your setup
 

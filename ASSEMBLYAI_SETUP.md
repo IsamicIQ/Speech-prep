@@ -26,7 +26,7 @@ Open your `.env` file and add:
 ASSEMBLYAI_API_KEY=your_assemblyai_api_key_here
 ```
 
-**You still need OPENAI_API_KEY for the analysis part** - AssemblyAI only handles transcription.
+**You still need GROQ_API_KEY for the analysis part** - AssemblyAI only handles transcription.
 
 ### 3. Restart Your Server
 
@@ -54,7 +54,7 @@ Both are affordable for development/testing!
 
 **"No transcription service available"**
 - Make sure you added `ASSEMBLYAI_API_KEY` to your `.env` file
-- Or ensure `OPENAI_API_KEY` is set and connection works
+- Or ensure `GROQ_API_KEY` is set and connection works
 
 **AssemblyAI errors**
 - Check your API key is correct

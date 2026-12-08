@@ -7,7 +7,7 @@ This guide will help you deploy your SpeechPrep app to Vercel with a live domain
 - GitHub account
 - Vercel account (free tier is fine)
 - Your API keys ready:
-  - `OPENAI_API_KEY` (required)
+  - `GROQ_API_KEY` (required)
   - `ASSEMBLYAI_API_KEY` (optional but recommended)
   - `VITE_SUPABASE_URL` (if using authentication)
   - `VITE_SUPABASE_ANON_KEY` (if using authentication)
@@ -49,7 +49,7 @@ This guide will help you deploy your SpeechPrep app to Vercel with a live domain
    - **Output Directory**: `dist` (should be auto-detected)
 
 5. Add Environment Variables (click "Environment Variables"):
-   - `OPENAI_API_KEY`: Your OpenAI API key
+   - `GROQ_API_KEY`: Your Groq API key
    - `ASSEMBLYAI_API_KEY`: Your AssemblyAI API key (optional)
    - `VITE_SUPABASE_URL`: Your Supabase URL (if using auth)
    - `VITE_SUPABASE_ANON_KEY`: Your Supabase anon key (if using auth)

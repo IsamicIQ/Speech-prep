@@ -64,7 +64,7 @@ app.get('/api/health', async (req, res) => {
       health.services.openai.available = false;
     }
   } else {
-    health.nextSteps.push('Configure OPENAI_API_KEY in your .env file (required for analysis)');
+    health.nextSteps.push('Configure GROQ_API_KEY in your .env file (required for analysis)');
   }
 
   // Test AssemblyAI if configured
@@ -86,15 +86,15 @@ app.get('/api/health', async (req, res) => {
     if (!assemblyAiApiKey && !openaiApiKey) {
       health.nextSteps.push('Configure at least one transcription service:');
       health.nextSteps.push('  1. Add ASSEMBLYAI_API_KEY to .env (recommended)');
-      health.nextSteps.push('  2. OR add OPENAI_API_KEY to .env (required for analysis anyway)');
+      health.nextSteps.push('  2. OR add GROQ_API_KEY to .env (required for analysis anyway)');
     } else if (!openaiApiKey) {
-      health.nextSteps.push('Configure OPENAI_API_KEY in .env (required for speech analysis)');
+      health.nextSteps.push('Configure GROQ_API_KEY in .env (required for speech analysis)');
     }
   }
 
   // Add specific next steps based on configuration
   if (!openaiApiKey) {
-    health.nextSteps.push('Get OpenAI API key: https://platform.openai.com/api-keys');
+    health.nextSteps.push('Get Groq API key: https://console.groq.com/keys');
   }
   if (!assemblyAiApiKey) {
     health.nextSteps.push('Get AssemblyAI API key (optional): https://www.assemblyai.com/app/account');
@@ -111,10 +111,18 @@ const upload = multer({
   },
 });
 
-const openaiApiKey = process.env.OPENAI_API_KEY;
+// Groq (OpenAI-compatible API) is preferred; plain OpenAI is used only if no Groq key is set.
+const groqApiKey = process.env.GROQ_API_KEY;
+const openaiApiKey = groqApiKey || process.env.OPENAI_API_KEY;
+const aiProvider = groqApiKey ? 'Groq' : 'OpenAI';
+const TRANSCRIBE_MODEL = groqApiKey ? 'whisper-large-v3-turbo' : 'whisper-1';
+const CHAT_MODEL = groqApiKey
+  ? (process.env.GROQ_CHAT_MODEL || 'openai/gpt-oss-120b')
+  : 'gpt-4o-mini';
 const assemblyAiApiKey = process.env.ASSEMBLYAI_API_KEY;
 
-console.log('OPENAI_API_KEY loaded:', openaiApiKey ? 'yes' : 'no');
+console.log('GROQ_API_KEY loaded:', groqApiKey ? 'yes' : 'no');
+console.log(`AI provider: ${aiProvider} (transcription: ${TRANSCRIBE_MODEL}, feedback: ${CHAT_MODEL})`);
 console.log('ASSEMBLYAI_API_KEY loaded:', assemblyAiApiKey ? 'yes' : 'no');
 console.log('Using transcription service:', assemblyAiApiKey ? 'AssemblyAI (primary)' : 'OpenAI (fallback)');
 
@@ -137,6 +145,7 @@ const httpAgent = new http.Agent({
 const openai = openaiApiKey
   ? new OpenAI({
       apiKey: openaiApiKey,
+      ...(groqApiKey ? { baseURL: 'https://api.groq.com/openai/v1' } : {}),
       timeout: 180000, // 180 second timeout for large audio files
       maxRetries: 2, // Retry failed requests up to 2 times (reduced to avoid long waits)
       // Note: OpenAI SDK v4+ uses fetch() which may not respect httpAgent
@@ -233,8 +242,8 @@ app.post('/api/analyze', (req, res, next) => {
       return res.status(500).json({
         error: 'Server is not configured with an AI service.',
         nextSteps: [
-          '1. Add OPENAI_API_KEY to your .env file (required for analysis)',
-          '   Get it from: https://platform.openai.com/api-keys',
+          '1. Add GROQ_API_KEY to your .env file (required for analysis)',
+          '   Get it from: https://console.groq.com/keys',
           '2. Optionally add ASSEMBLYAI_API_KEY for transcription (recommended)',
           '   Get it from: https://www.assemblyai.com/app/account',
           '3. Restart your server after adding keys',
@@ -246,10 +255,10 @@ app.post('/api/analyze', (req, res, next) => {
     // Analysis still needs OpenAI for chat completion
     if (!openai) {
       return res.status(500).json({
-        error: 'OPENAI_API_KEY is required for analysis.',
+        error: 'GROQ_API_KEY is required for analysis.',
         nextSteps: [
-          '1. Add OPENAI_API_KEY to your .env file',
-          '   Get it from: https://platform.openai.com/api-keys',
+          '1. Add GROQ_API_KEY to your .env file',
+          '   Get it from: https://console.groq.com/keys',
           '2. Make sure the key is correct (no extra spaces or quotes)',
           '3. Restart your server after adding the key',
           '4. Check service status: GET http://localhost:' + port + '/api/health'
@@ -358,7 +367,7 @@ app.post('/api/analyze', (req, res, next) => {
           console.error('   Error:', assemblyError?.message || String(assemblyError));
 
           assemblyAIFailed = true;
-          console.log('🔄 Falling back to OpenAI Whisper...');
+          console.log('🔄 Falling back to Whisper...');
           // transcription remains undefined, will try OpenAI next
         }
       }
@@ -367,7 +376,7 @@ app.post('/api/analyze', (req, res, next) => {
       if (!transcription) {
         if (openai) {
           try {
-            console.log('🎤 Attempting transcription with OpenAI Whisper...');
+            console.log(`🎤 Attempting transcription with ${aiProvider} Whisper...`);
 
             // Convert buffer to file for OpenAI
             const fileForOpenAI = await OpenAI.toFile(fileBuffer, `${tempId}.webm`);
@@ -376,7 +385,7 @@ app.post('/api/analyze', (req, res, next) => {
             // Call OpenAI Whisper - SDK handles retries automatically
             transcription = await openai.audio.transcriptions.create({
               file: fileForOpenAI,
-              model: 'whisper-1',
+              model: TRANSCRIBE_MODEL,
               response_format: 'text',
               language: 'en',
             });
@@ -389,7 +398,7 @@ app.post('/api/analyze', (req, res, next) => {
             throw openaiError; // Let outer catch handle it
           }
         } else {
-          throw new Error('No transcription service available. Please configure OPENAI_API_KEY or ASSEMBLYAI_API_KEY in your .env file.');
+          throw new Error('No transcription service available. Please configure GROQ_API_KEY or ASSEMBLYAI_API_KEY in your .env file.');
         }
       }
 
@@ -500,9 +509,9 @@ app.post('/api/analyze', (req, res, next) => {
         // Don't mention AssemblyAI if it failed silently - only mention the service that actually threw the error
         errorMessage = 'Invalid API key.';
         nextSteps = [
-          '1. Check your OPENAI_API_KEY in the .env file',
+          '1. Check your GROQ_API_KEY in the .env file',
           '2. Verify the key is correct (no extra spaces or quotes)',
-          '3. Get a new key from https://platform.openai.com/api-keys if needed',
+          '3. Get a new key from https://console.groq.com/keys if needed',
           '4. Restart your server after updating .env'
         ];
       } else if (transcriptionError?.status === 413) {
@@ -524,8 +533,8 @@ app.post('/api/analyze', (req, res, next) => {
         nextSteps = [
           '1. Add ASSEMBLYAI_API_KEY to your .env file (recommended)',
           '   Get it from: https://www.assemblyai.com/app/account',
-          '2. OR ensure OPENAI_API_KEY is set in your .env file',
-          '   Get it from: https://platform.openai.com/api-keys',
+          '2. OR ensure GROQ_API_KEY is set in your .env file',
+          '   Get it from: https://console.groq.com/keys',
           '3. Restart your server after adding the key',
           '4. Check server status: GET http://localhost:' + port + '/api/health'
         ];
@@ -629,7 +638,7 @@ IMPORTANT: For script mode, if a tone was specified, you MUST include a "tone" o
     try {
       console.log('Starting GPT analysis...');
       completion = await openai.chat.completions.create({
-        model: 'gpt-4o-mini',
+        model: CHAT_MODEL,
         messages: [
           {
             role: 'user',

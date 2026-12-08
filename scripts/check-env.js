@@ -56,18 +56,20 @@ if (!envVars.VITE_SUPABASE_ANON_KEY) {
   console.log('✅ VITE_SUPABASE_ANON_KEY is set');
 }
 
-// Check OpenAI API Key
-if (!envVars.OPENAI_API_KEY || envVars.OPENAI_API_KEY === 'your_openai_api_key_here') {
-  console.error('❌ OPENAI_API_KEY not set or still has placeholder value');
-  console.log('   Please add your OpenAI API key to .env file');
-  hasErrors = true;
+// Check AI API key (Groq preferred, OpenAI accepted as fallback)
+const groqKey = envVars.GROQ_API_KEY;
+const openaiKey = envVars.OPENAI_API_KEY;
+if (groqKey && groqKey !== 'your_groq_api_key_here') {
+  console.log('✅ GROQ_API_KEY is set');
+  if (!groqKey.startsWith('gsk_')) {
+    console.warn('⚠️  GROQ_API_KEY does not start with "gsk_". Make sure it is correct.');
+  }
+} else if (openaiKey && openaiKey !== 'your_openai_api_key_here') {
+  console.log('✅ OPENAI_API_KEY is set (GROQ_API_KEY not set - using OpenAI)');
 } else {
-  console.log('✅ OPENAI_API_KEY is set');
-}
-
-// Check if OpenAI key looks valid (starts with sk-)
-if (envVars.OPENAI_API_KEY && !envVars.OPENAI_API_KEY.startsWith('sk-')) {
-  console.warn('⚠️  OPENAI_API_KEY does not start with "sk-". Make sure it\'s correct.');
+  console.error('❌ GROQ_API_KEY not set or still has placeholder value');
+  console.log('   Get a key at https://console.groq.com/keys and add it to .env');
+  hasErrors = true;
 }
 
 console.log('\n📋 Summary:');

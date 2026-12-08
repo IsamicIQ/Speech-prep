@@ -22,13 +22,13 @@ VITE_SUPABASE_URL=https://mwrvdznuluxquekhnvyw.supabase.co
 VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im13cnZkem51bHV4cXVla2hudnl3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYwNTMwNjcsImV4cCI6MjA4MTYyOTA2N30.K2otk31StoKpOjxN85azlNJYGGwkFbFm3LON3nqv5Gw
 
 # OpenAI Configuration
-OPENAI_API_KEY=your_openai_api_key_here
+GROQ_API_KEY=your_groq_api_key_here
 
 # Server Port (optional, defaults to 5001)
 PORT=5001
 ```
 
-**Important:** Replace `your_openai_api_key_here` with your actual OpenAI API key.
+**Important:** Replace `your_groq_api_key_here` with your actual Groq API key.
 
 ## Step 3: Set Up Supabase Database
 
@@ -45,7 +45,7 @@ This will create:
 
 ## Step 4: Get Your OpenAI API Key
 
-1. Go to https://platform.openai.com/api-keys
+1. Go to https://console.groq.com/keys
 2. Sign in or create an account
 3. Click "Create new secret key"
 4. Copy the key and add it to your `.env` file
@@ -80,15 +80,15 @@ npm run dev
 
 1. **Check if the API key is set:**
    - Make sure your `.env` file exists in the root directory
-   - Verify `OPENAI_API_KEY` is set correctly (no quotes, no spaces)
+   - Verify `GROQ_API_KEY` is set correctly (no quotes, no spaces)
    - Restart the server after adding/changing the API key
 
 2. **Check server logs:**
-   - Look for "OPENAI_API_KEY loaded: yes" in the server console
+   - Look for "GROQ_API_KEY loaded: yes" in the server console
    - If it says "no", the API key is not being loaded
 
 3. **Verify API key is valid:**
-   - Test your API key at https://platform.openai.com/api-keys
+   - Test your API key at https://console.groq.com/keys
    - Make sure you have credits/billing set up
 
 ### Supabase Connection Issues
