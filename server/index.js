@@ -33,6 +33,8 @@ app.get('/api/health', async (req, res) => {
   const health = {
     status: 'ok',
     codeVersion: 'SIMPLIFIED_V2', // Added to verify new code is running
+    provider: aiProvider,
+    models: { transcription: TRANSCRIBE_MODEL, feedback: CHAT_MODEL },
     services: {
       openai: {
         configured: !!openaiApiKey,
@@ -46,8 +48,8 @@ app.get('/api/health', async (req, res) => {
       }
     },
     transcription: {
-      primary: assemblyAiApiKey ? 'AssemblyAI' : 'OpenAI',
-      fallback: assemblyAiApiKey ? 'OpenAI' : null,
+      primary: assemblyAiApiKey ? 'AssemblyAI' : `${aiProvider} Whisper`,
+      fallback: assemblyAiApiKey ? `${aiProvider} Whisper` : null,
       available: false
     },
     nextSteps: []
@@ -124,7 +126,7 @@ const assemblyAiApiKey = process.env.ASSEMBLYAI_API_KEY;
 console.log('GROQ_API_KEY loaded:', groqApiKey ? 'yes' : 'no');
 console.log(`AI provider: ${aiProvider} (transcription: ${TRANSCRIBE_MODEL}, feedback: ${CHAT_MODEL})`);
 console.log('ASSEMBLYAI_API_KEY loaded:', assemblyAiApiKey ? 'yes' : 'no');
-console.log('Using transcription service:', assemblyAiApiKey ? 'AssemblyAI (primary)' : 'OpenAI (fallback)');
+console.log('Using transcription service:', assemblyAiApiKey ? `AssemblyAI (primary), ${aiProvider} Whisper (fallback)` : `${aiProvider} Whisper`);
 
 // Create custom HTTP/HTTPS agents with relaxed settings for firewall/proxy compatibility
 const httpsAgent = new https.Agent({
@@ -200,7 +202,7 @@ const assemblyai = assemblyAiApiKey
 if (assemblyai) {
   console.log('✅ AssemblyAI client initialized successfully');
 } else {
-  console.log('⚠️  AssemblyAI not configured - will use OpenAI only');
+  console.log(`⚠️  AssemblyAI not configured - will use ${aiProvider} Whisper for transcription`);
 }
 
 // Catch any unhandled promise rejections (safety net for AssemblyAI)
@@ -367,7 +369,7 @@ app.post('/api/analyze', (req, res, next) => {
           console.error('   Error:', assemblyError?.message || String(assemblyError));
 
           assemblyAIFailed = true;
-          console.log('🔄 Falling back to Whisper...');
+          console.log(`🔄 Falling back to ${aiProvider} Whisper...`);
           // transcription remains undefined, will try OpenAI next
         }
       }
@@ -380,7 +382,7 @@ app.post('/api/analyze', (req, res, next) => {
 
             // Convert buffer to file for OpenAI
             const fileForOpenAI = await OpenAI.toFile(fileBuffer, `${tempId}.webm`);
-            console.log('✅ File object created for OpenAI');
+            console.log(`✅ File object created for ${aiProvider}`);
 
             // Call OpenAI Whisper - SDK handles retries automatically
             transcription = await openai.audio.transcriptions.create({
@@ -390,10 +392,10 @@ app.post('/api/analyze', (req, res, next) => {
               language: 'en',
             });
 
-            console.log('✅ OpenAI Whisper transcription successful!');
+            console.log(`✅ ${aiProvider} Whisper transcription successful!`);
             console.log('   Transcription length:', transcription.length, 'characters');
           } catch (openaiError) {
-            console.error('❌ OpenAI Whisper transcription failed!');
+            console.error(`❌ ${aiProvider} Whisper transcription failed!`);
             console.error('   Error:', openaiError?.message || String(openaiError));
             throw openaiError; // Let outer catch handle it
           }
@@ -465,7 +467,7 @@ app.post('/api/analyze', (req, res, next) => {
       if (isConnectionError) {
         if (assemblyAIFailed && assemblyai) {
           // Both AssemblyAI and OpenAI failed - mention both
-          errorMessage = 'Transcription service connection failed. Both AssemblyAI and OpenAI could not be reached.';
+          errorMessage = `Transcription service connection failed. Both AssemblyAI and ${aiProvider} could not be reached.`;
           nextSteps = [
             '🔧 FIX FIREWALL (Most Common):',
             '   Run PowerShell as Administrator and execute:',
@@ -636,7 +638,7 @@ IMPORTANT: For script mode, if a tone was specified, you MUST include a "tone" o
     // 2) Ask GPT for structured speaking feedback
     let completion;
     try {
-      console.log('Starting GPT analysis...');
+      console.log(`Starting ${aiProvider} feedback analysis (${CHAT_MODEL})...`);
       completion = await openai.chat.completions.create({
         model: CHAT_MODEL,
         messages: [
@@ -649,9 +651,9 @@ IMPORTANT: For script mode, if a tone was specified, you MUST include a "tone" o
       }, {
         timeout: 60000, // 60 second timeout
       });
-      console.log('GPT analysis successful');
+      console.log(`✅ ${aiProvider} feedback analysis successful`);
     } catch (gptError) {
-      console.error('GPT analysis error:', gptError);
+      console.error(`${aiProvider} feedback analysis error:`, gptError);
       return res.status(500).json({
         error: 'Failed to analyze speech with AI.',
         details: gptError?.message || String(gptError),
