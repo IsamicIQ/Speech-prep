@@ -470,6 +470,9 @@ button:not(:disabled):active {
 }
 
 .history-summary {
+  font-size: 0.85rem;
+  color: #1f2933;
+  margin-top: 0.15rem;
   transition: color 0.2s ease;
 }
 
@@ -490,10 +493,6 @@ button:not(:disabled):active {
 .history-summary-clickable:hover .history-summary-toggle {
   color: #2563eb;
   text-decoration: underline;
-}
-  font-size: 0.85rem;
-  color: #1f2933;
-  margin-top: 0.15rem;
 }
 
 .history-score {

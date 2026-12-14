@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
+import { useAuth } from '../contexts/auth-context'
 import { supabase } from '../lib/supabase'
 import '../App.css'
 
@@ -271,7 +271,7 @@ export default function Practice() {
       setFeedback(null)
       setStopMessage(null)
       isCancelledRef.current = false
-    } catch (err) {
+    } catch {
       setError(
         'Could not access camera/microphone. Please allow permissions and try again.',
       )
@@ -438,8 +438,8 @@ export default function Practice() {
       } else if (stage === 'topic' && !currentTopic) {
         pickTopic()
       }
-    } catch (err: any) {
-      setError(err.message || 'Something went wrong while analyzing.')
+    } catch (err) {
+      setError((err instanceof Error && err.message) || 'Something went wrong while analyzing.')
     } finally {
       setIsAnalyzing(false)
     }

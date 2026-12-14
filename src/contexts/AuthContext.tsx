@@ -1,23 +1,8 @@
-import { createContext, useContext, useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
 import type { User as SupabaseUser } from '@supabase/supabase-js'
-
-type User = {
-  id: string
-  email: string
-  name: string
-}
-
-type AuthContextType = {
-  user: User | null
-  login: (email: string, password: string) => Promise<boolean>
-  signup: (email: string, password: string, name: string) => Promise<{ success: boolean; error?: string }>
-  logout: () => Promise<void>
-  isLoading: boolean
-}
-
-const AuthContext = createContext<AuthContextType | undefined>(undefined)
+import { AuthContext, type User } from './auth-context'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
@@ -97,9 +82,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else {
           profile = data
         }
-      } catch (error: any) {
+      } catch (error) {
         // Network error, timeout, or other exception - that's okay, use metadata
-        console.warn('Profile query exception (non-fatal):', error?.message || error)
+        console.warn('Profile query exception (non-fatal):', error instanceof Error ? error.message : error)
         profile = null
       }
 
@@ -159,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return true
       }
       return false
-    } catch (error: any) {
+    } catch (error) {
       console.error('Login error:', error)
       return false
     }
@@ -206,9 +191,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { success: true }
       }
       return { success: false, error: 'Failed to create user account' }
-    } catch (error: any) {
+    } catch (error) {
       console.error('Signup error:', error)
-      return { success: false, error: error?.message || 'An unexpected error occurred' }
+      return { success: false, error: (error instanceof Error && error.message) || 'An unexpected error occurred' }
     }
   }
 
@@ -224,10 +209,3 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 }
 
-export function useAuth() {
-  const context = useContext(AuthContext)
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider')
-  }
-  return context
-}

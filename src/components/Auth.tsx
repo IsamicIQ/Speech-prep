@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { useAuth } from '../contexts/AuthContext'
+import { useAuth } from '../contexts/auth-context'
 import './Auth.css'
 import '../App.css'
 
@@ -55,9 +55,9 @@ export default function Auth() {
       } else {
         setIsSubmitting(false)
       }
-    } catch (err: any) {
+    } catch (err) {
       setIsSubmitting(false)
-      setError(err?.message || 'Something went wrong. Please try again or continue as guest.')
+      setError((err instanceof Error && err.message) || 'Something went wrong. Please try again or continue as guest.')
     }
   }
 
